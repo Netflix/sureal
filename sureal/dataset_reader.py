@@ -252,7 +252,7 @@ class RawDatasetReader(DatasetReader):
                 del dis_video2['os']
             if isinstance(score, np.ndarray):
                 if len(score) == 1:
-                    dis_video2['groundtruth'] = float(score)
+                    dis_video2['groundtruth'] = float(score.item())
                 else:
                     dis_video2['groundtruth'] = list(score)
             else:
@@ -319,7 +319,10 @@ class RawDatasetReader(DatasetReader):
             # new style: opinion is specified as a dict: user -> score. In this
             # case, quality_score may contain nan. In this case: filter them out
             if isinstance(dis_video['os'], dict):
-                quality_score = list(filter(lambda x: not math.isnan(x), quality_score))
+                quality_score = [
+                    score for score in quality_score
+                    if not math.isnan(np.asarray(score).item())
+                ]
 
             assert len(dis_video['os']) == len(quality_score)
 
