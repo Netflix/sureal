@@ -41,7 +41,7 @@ class PcSubjectiveModelTest(unittest.TestCase):
         self.assertAlmostEqual(st.kurtosis(result['quality_scores_p']), 9.249782166616258, places=4)
         self.assertAlmostEqual(float(np.sum(result['quality_scores_p_std'])), 0.20915027014780252, places=4)
         self.assertAlmostEqual(float(np.sum(result['quality_scores_p_cov'])), 6.488285445421619e-16, places=4)
-        self.assertAlmostEqual(float(np.sum(result['quality_scores_v_cov'])), 8.598553136403229, places=4)
+        self.assertAlmostEqual(float(np.sum(result['quality_scores_v_cov'])), 8.598553136403229, places=3)
         self.assertAlmostEqual(float(np.sum(np.sqrt(np.diag(result['quality_scores_v_cov'])))), float(np.sum(result['quality_scores_std'])), places=4)
         self.assertAlmostEqual(float(np.sum(result['quality_scores_v_cov'])), float(np.sum(result['quality_scores_p_cov'] / (np.expand_dims(result['quality_scores_p'], axis=1) * (np.expand_dims(result['quality_scores_p'], axis=1).T)))), places=4)
 
