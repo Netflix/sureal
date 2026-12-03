@@ -247,7 +247,22 @@ The deprecated version of the command line can still be invoked by::
 Usage in Python code
 ====================
 
-See `here <https://colab.research.google.com/drive/1hG6ARc8-rihyJPxIXZysi-sAe0e7xxB8#scrollTo=onasQ091O3sn>`_ for an example script to use SUREAL in Google Collab notebook.
+The same models that the command line runs can be used directly from Python. The example below loads a dataset (see `Dataset files`_), computes plain mean opinion scores (MOS), and then recovers quality scores together with each subject's bias and inconsistency using the maximum likelihood estimation model::
+
+    from sureal.dataset_loader import load_dataset
+    from sureal.dataset_reader import RawDatasetReader
+    from sureal.subjective_model import MaximumLikelihoodEstimationModel, MosModel
+
+    dataset = load_dataset('resource/dataset/NFLX_dataset_public_raw_last4outliers.json')
+    dataset_reader = RawDatasetReader(dataset)
+
+    mos = MosModel(dataset_reader).run_modeling()
+    print(mos['quality_scores'])
+
+    mle = MaximumLikelihoodEstimationModel(dataset_reader).run_modeling()
+    print(mle['quality_scores'])            # one recovered score per distorted video
+    print(mle['observer_bias'])             # one value per subject
+    print(mle['observer_inconsistency'])    # one value per subject
 
 
 For developers
