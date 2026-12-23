@@ -54,25 +54,36 @@ class PcSubjectiveModelTest(unittest.TestCase):
         self.assertAlmostEqual(st.kurtosis(result['quality_scores']), -0.3411839039618667, places=4)
         self.assertAlmostEqual(result['quality_scores'][0], 0.3791409047569019, places=4)
         self.assertAlmostEqual(result['quality_scores'][-1], -0.41006265745757303, places=4)
-        self.assertAlmostEqual(float(np.sum(result['quality_scores_std'])), 4.893685013444614, places=4)
-        self.assertAlmostEqual(float(np.var(result['quality_scores_std'])), 0.0001601422716472649, places=4)
-        self.assertAlmostEqual(st.kurtosis(result['quality_scores_std']), -0.6892814746512612, places=4)
-        self.assertAlmostEqual(result['quality_scores_std'][0], 0.12571225814158712, places=4)
-        self.assertAlmostEqual(result['quality_scores_std'][-1], 0.11003033360622685, places=4)
+        self.assertAlmostEqual(float(np.sum(result['quality_scores_std'])), 6.228703506767067, places=4)
+        self.assertAlmostEqual(float(np.var(result['quality_scores_std'])), 0.0012713158287414503, places=4)
+        self.assertAlmostEqual(st.kurtosis(result['quality_scores_std']), 3.0600323376464225, places=4)
+        self.assertAlmostEqual(result['quality_scores_std'][0], 0.13145858513415956, places=4)
+        self.assertAlmostEqual(result['quality_scores_std'][-1], 0.1237518887951285, places=4)
 
-    def test_thrustone_mle_subjective_model_unsimplified_lbda(self):
-        subjective_model = ThurstoneMlePairedCompSubjectiveModel(self.pc_dataset_reader)
-        result = subjective_model.run_modeling(zscore_output=True, use_simplified_lbda=False)
-        self.assertAlmostEqual(float(np.sum(result['quality_scores'])), 0.0, places=4)
-        self.assertAlmostEqual(float(np.var(result['quality_scores'])), 1.0, places=4)
-        self.assertAlmostEqual(st.kurtosis(result['quality_scores']), -0.3411839039618667, places=4)
-        self.assertAlmostEqual(result['quality_scores'][0], 0.3791409047569019, places=4)
-        self.assertAlmostEqual(result['quality_scores'][-1], -0.41006265745757303, places=4)
-        self.assertAlmostEqual(float(np.sum(result['quality_scores_std'])), 4.893685013444614, places=4)
-        self.assertAlmostEqual(float(np.var(result['quality_scores_std'])), 0.0001601422716472649, places=4)
-        self.assertAlmostEqual(st.kurtosis(result['quality_scores_std']), -0.6892814746512612, places=4)
-        self.assertAlmostEqual(result['quality_scores_std'][0], 0.12571225814158712, places=4)
-        self.assertAlmostEqual(result['quality_scores_std'][-1], 0.11003033360622685, places=4)
+    def test_thrustone_mle_subjective_model_std_matches_numerical_hessian(self):
+        # stimuli are far apart, so that d^2/dx^2 log(phi(x)) differs much between x and -x
+        alpha = np.array([
+            [0, 9, 4, 1],
+            [21, 0, 12, 3],
+            [26, 18, 0, 10],
+            [29, 27, 20, 0],
+        ], dtype=float)
+        v, std, cova = ThurstoneMlePairedCompSubjectiveModel.resolve_model(alpha)
+
+        def nllf(v_):
+            return -np.sum(alpha * st.norm.logcdf(v_[:, None] - v_[None, :]))
+
+        M, h = len(v), 1e-3
+        steps = h * np.eye(M)
+        hessian = np.array([[
+            (nllf(v + a + b) - nllf(v + a - b) - nllf(v - a + b) + nllf(v - a - b)) / (4 * h ** 2)
+            for b in steps] for a in steps])
+        # scores are determined up to an additive constant: constrain their sum
+        expected_cova = np.linalg.inv(np.block([
+            [hessian, np.ones([M, 1])], [np.ones([1, M]), np.zeros([1, 1])]]))[:-1, :-1]
+
+        np.testing.assert_allclose(cova, expected_cova, atol=1e-5)
+        np.testing.assert_allclose(std, np.sqrt(np.diag(expected_cova)), rtol=1e-3)
 
 
 class PcSubjectiveModelTestSynthetic(unittest.TestCase):
