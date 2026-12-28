@@ -7,7 +7,7 @@ from sureal.config import SurealConfig
 from sureal.dataset_reader import RawDatasetReader, PairedCompDatasetReader
 from sureal.pc_subjective_model import BradleyTerryNewtonRaphsonPairedCompSubjectiveModel, \
     BradleyTerryMlePairedCompSubjectiveModel, ThurstoneMlePairedCompSubjectiveModel
-from sureal.tools.misc import import_python_file
+from sureal.tools.misc import empty_object, import_python_file
 
 __copyright__ = "Copyright 2016-2018, Netflix, Inc."
 __license__ = "Apache, Version 2.0"
@@ -18,6 +18,14 @@ class PcSubjectiveModelTest(unittest.TestCase):
     def setUp(self):
         pc_dataset = import_python_file(SurealConfig.test_resource_path('lukas_pc_dataset.py'))
         self.pc_dataset_reader = PairedCompDatasetReader(pc_dataset)
+
+    def test_dis_videos_not_in_asset_id_order(self):
+        pc_dataset = self.pc_dataset_reader.dataset
+        reversed_dataset = empty_object()
+        reversed_dataset.ref_videos = pc_dataset.ref_videos
+        reversed_dataset.dis_videos = pc_dataset.dis_videos[::-1]
+        reversed_scores = PairedCompDatasetReader(reversed_dataset).opinion_score_3darray
+        np.testing.assert_array_equal(reversed_scores[::-1, ::-1, :], self.pc_dataset_reader.opinion_score_3darray)
 
     def test_btnr_subjective_model(self):
         subjective_model = BradleyTerryNewtonRaphsonPairedCompSubjectiveModel(self.pc_dataset_reader)
