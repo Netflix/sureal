@@ -761,6 +761,23 @@ class SubjectiveModelTest(MyTestCase):
         for score, expected in zip(result['observer_bias'], bias):
             self.assertAlmostEqual(float(score), expected, places=8)
 
+    def test_least_squares_model_without_votes(self):
+        nan = float('nan')
+        for votes, quality, bias in [
+            # the third subject has no votes
+            ([[1, 2, nan], [2, 3, nan], [3, 4, nan]], [1.5, 2.5, 3.5], [-0.5, 0.5, nan]),
+            # nor does the second video
+            ([[1, 2, nan], [nan, nan, nan], [3, 4, nan]], [1.5, nan, 3.5], [-0.5, 0.5, nan]),
+        ]:
+            dataset = import_python_file(self.dataset_filepath)
+            dataset.dis_videos = dataset.dis_videos[:len(votes)]
+            for dis_video, scores in zip(dataset.dis_videos, votes):
+                dis_video['os'] = scores
+            result = LeastSquaresModel(RawDatasetReader(dataset)).run_modeling()
+
+            np.testing.assert_allclose(result['quality_scores'], quality, atol=1e-8)
+            np.testing.assert_allclose(result['observer_bias'], bias, atol=1e-8)
+
     def test_subjrejmos_subjective_model_corruptdata_subjreject(self):
         dataset = import_python_file(self.dataset_filepath)
         np.random.seed(0)

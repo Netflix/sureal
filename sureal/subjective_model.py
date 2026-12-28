@@ -521,9 +521,11 @@ class LeastSquaresModel(SubjectiveModel):
         y = y[voted]
 
         # add the extra constraint that the subject biases sum up to zero. Without
-        # missing votes, this is the same as fixing the score of a video to its MOS
+        # missing votes, this is the same as fixing the score of a video to its MOS.
+        # A subject without any votes must not take part, or it would absorb a bias
+        has_votes = ~np.all(np.isnan(score_mtx), axis=0)
         row = np.zeros(num_subject + num_video)
-        row[:num_subject] = 1
+        row[:num_subject] = has_votes
         A = np.vstack([A, row])
         y = np.hstack([y, [0.0]])
 
@@ -531,8 +533,9 @@ class LeastSquaresModel(SubjectiveModel):
         b = b_q[:num_subject]
         q = b_q[num_subject:]
 
-        # a video without any votes has no score
+        # a video without any votes has no score, and a subject without any has no bias
         q[np.all(np.isnan(score_mtx), axis=1)] = float('nan')
+        b[~has_votes] = float('nan')
 
         result = {
             'quality_scores': list(q),
