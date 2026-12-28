@@ -744,6 +744,40 @@ class SubjectiveModelTest(MyTestCase):
         self.assertAlmostEqual(float(np.sum(result['observer_bias'])), 0, places=4)
         self.assertAlmostEqual(float(np.var(result['observer_bias'])), 0.089032585621522581, places=4)
 
+    def test_least_squares_model_missing_votes(self):
+        quality = np.array([1.5, 2.0, 3.0, 4.5])
+        bias = np.array([-0.5, 0.1, 0.4])
+        votes = quality[:, None] + bias[None, :]
+        votes[0, 0] = float('nan')
+        votes[2, 1] = float('nan')
+        dataset = import_python_file(self.dataset_filepath)
+        dataset.dis_videos = dataset.dis_videos[:len(quality)]
+        for dis_video, scores in zip(dataset.dis_videos, votes):
+            dis_video['os'] = list(scores)
+        result = LeastSquaresModel(RawDatasetReader(dataset)).run_modeling()
+
+        for score, expected in zip(result['quality_scores'], quality):
+            self.assertAlmostEqual(float(score), expected, places=8)
+        for score, expected in zip(result['observer_bias'], bias):
+            self.assertAlmostEqual(float(score), expected, places=8)
+
+    def test_least_squares_model_without_votes(self):
+        nan = float('nan')
+        for votes, quality, bias in [
+            # the third subject has no votes
+            ([[1, 2, nan], [2, 3, nan], [3, 4, nan]], [1.5, 2.5, 3.5], [-0.5, 0.5, nan]),
+            # nor does the second video
+            ([[1, 2, nan], [nan, nan, nan], [3, 4, nan]], [1.5, nan, 3.5], [-0.5, 0.5, nan]),
+        ]:
+            dataset = import_python_file(self.dataset_filepath)
+            dataset.dis_videos = dataset.dis_videos[:len(votes)]
+            for dis_video, scores in zip(dataset.dis_videos, votes):
+                dis_video['os'] = scores
+            result = LeastSquaresModel(RawDatasetReader(dataset)).run_modeling()
+
+            np.testing.assert_allclose(result['quality_scores'], quality, atol=1e-8)
+            np.testing.assert_allclose(result['observer_bias'], bias, atol=1e-8)
+
     def test_subjrejmos_subjective_model_corruptdata_subjreject(self):
         dataset = import_python_file(self.dataset_filepath)
         np.random.seed(0)

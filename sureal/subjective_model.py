@@ -513,17 +513,27 @@ class LeastSquaresModel(SubjectiveModel):
                 A[cur_row][num_subject + idx_video] = 1.0
         y = np.array(score_mtx.ravel())
 
-        # add the extra constraint that the first ref video has score MOS
-        mos = pd.DataFrame(score_mtx).mean(axis=1)
+        # a missing vote gives no equation
+        voted = ~np.isnan(y)
+        A = A[voted]
+        y = y[voted]
+
+        # add the extra constraint that the subject biases sum up to zero. Without
+        # missing votes, this is the same as fixing the score of a video to its MOS.
+        # A subject without any votes must not take part, or it would absorb a bias
+        has_votes = ~np.all(np.isnan(score_mtx), axis=0)
         row = np.zeros(num_subject + num_video)
-        row[num_subject + 0] = 1
-        score = mos[0]
+        row[:num_subject] = has_votes
         A = np.vstack([A, row])
-        y = np.hstack([y, [score]])
+        y = np.hstack([y, [0.0]])
 
         b_q = np.dot(linalg.pinv(A), y)
         b = b_q[:num_subject]
         q = b_q[num_subject:]
+
+        # a video without any votes has no score, and a subject without any has no bias
+        q[np.all(np.isnan(score_mtx), axis=1)] = float('nan')
+        b[~has_votes] = float('nan')
 
         result = {
             'quality_scores': list(q),
