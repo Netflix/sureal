@@ -404,7 +404,7 @@ class RawDatasetReader(DatasetReader):
             for mean_score_ in per_asset_mean_scores:
                 assert np.isscalar(mean_score_)
 
-        dis_videos = self.dis_videos
+        dis_videos = copy.deepcopy(self.dis_videos)  # scores may be converted below
         if isinstance(dis_videos[0]['os'], dict):
             pass
         elif isinstance(dis_videos[0]['os'], (list, tuple)):
@@ -445,6 +445,11 @@ class RawDatasetReader(DatasetReader):
                     content_id = d_subj_assetid[subj][assetid]['content_id']
                     content_id2 = d_subj_assetid[subj][assetid2]['content_id']
 
+                    # per_asset_* are in the order of dis_videos, whereas assetids only has
+                    # the assets scored by this subject
+                    i_dv = d_assetid_disvideoidx[assetid]
+                    i_dv2 = d_assetid_disvideoidx[assetid2]
+
                     if pc_type == 'within_subject_within_content':
                         if content_id != content_id2:
                             continue
@@ -458,7 +463,7 @@ class RawDatasetReader(DatasetReader):
                             true_sampling_rate = sampling_rate
                         elif per_asset_sampling_rates is not None:
                             # the true sampling rate of a pair is the mean of the sampling rate of the two assets:
-                            true_sampling_rate = (per_asset_sampling_rates[idx] + per_asset_sampling_rates[idx2]) / 2.0
+                            true_sampling_rate = (per_asset_sampling_rates[i_dv] + per_asset_sampling_rates[i_dv2]) / 2.0
                         else:
                             assert False
                     else:
@@ -480,7 +485,7 @@ class RawDatasetReader(DatasetReader):
                         if cointoss_rate is not None:
                             true_cointoss_rate = cointoss_rate
                         elif per_asset_cointoss_rates is not None:
-                            true_cointoss_rate = (per_asset_cointoss_rates[idx] + per_asset_cointoss_rates[idx2]) / 2.0
+                            true_cointoss_rate = (per_asset_cointoss_rates[i_dv] + per_asset_cointoss_rates[i_dv2]) / 2.0
                         else:
                             true_cointoss_rate = None
 
@@ -492,8 +497,8 @@ class RawDatasetReader(DatasetReader):
                         else:
 
                             if per_asset_mean_scores is not None:
-                                mscore = per_asset_mean_scores[assetid]
-                                mscore2 = per_asset_mean_scores[assetid2]
+                                mscore = per_asset_mean_scores[i_dv]
+                                mscore2 = per_asset_mean_scores[i_dv2]
                             else:
                                 mscore = d_subj_assetid[subj][assetid]['score']
                                 mscore2 = d_subj_assetid[subj][assetid2]['score']
@@ -502,8 +507,8 @@ class RawDatasetReader(DatasetReader):
                                 score = mscore + random.gauss(0, noise_level)
                                 score2 = mscore2 + random.gauss(0, noise_level)
                             elif per_asset_noise_levels is not None:
-                                score = mscore + random.gauss(0, per_asset_noise_levels[idx])
-                                score2 = mscore2 + random.gauss(0, per_asset_noise_levels[idx2])
+                                score = mscore + random.gauss(0, per_asset_noise_levels[i_dv])
+                                score2 = mscore2 + random.gauss(0, per_asset_noise_levels[i_dv2])
                             else:
                                 score = mscore
                                 score2 = mscore2
