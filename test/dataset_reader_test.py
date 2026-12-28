@@ -7,7 +7,7 @@ import warnings
 import numpy as np
 
 from sureal.config import SurealConfig
-from sureal.tools.misc import import_python_file, indices
+from sureal.tools.misc import empty_object, import_python_file, indices
 from sureal.dataset_reader import RawDatasetReader, SyntheticRawDatasetReader, \
     MissingDataRawDatasetReader, SelectSubjectRawDatasetReader, \
     CorruptSubjectRawDatasetReader, CorruptDataRawDatasetReader, PairedCompDatasetReader, SelectDisVideoRawDatasetReader
@@ -1026,6 +1026,34 @@ class RawDatasetReaderPCTest(unittest.TestCase):
         self.assertEqual(np.nanmean(opinion_score_3darray), 0.5)
         self.assertEqual(np.nanmin(opinion_score_3darray), 0.5)
         self.assertEqual(np.nanmax(opinion_score_3darray), 0.5)
+
+    def test_dataset_to_pc_dataset_keeps_original_dataset(self):
+        old_scores = self.dataset_reader.opinion_score_3darray
+        self.dataset_reader.to_pc_dataset()
+        np.testing.assert_array_equal(self.dataset_reader.opinion_score_3darray, old_scores)
+
+    def _get_partial_dataset_reader(self):
+        # Bob did not score the first video, and asset ids are not in the order of dis_videos
+        dataset = empty_object()
+        dataset.dataset_name = 'partial'
+        dataset.ref_videos = [{'content_id': 0, 'path': 'ref.yuv'}]
+        dataset.dis_videos = [
+            {'content_id': 0, 'asset_id': 2, 'path': 'dis2.yuv', 'os': {'Alice': 1}},
+            {'content_id': 0, 'asset_id': 0, 'path': 'dis0.yuv', 'os': {'Alice': 2, 'Bob': 3}},
+            {'content_id': 0, 'asset_id': 1, 'path': 'dis1.yuv', 'os': {'Alice': 3, 'Bob': 4}},
+        ]
+        return RawDatasetReader(dataset)
+
+    def test_dataset_to_pc_dataset_per_asset_sampling_rates_partial(self):
+        # never compare any pair of assets 0 and 1, always compare pairs with asset 2
+        pc_dataset = self._get_partial_dataset_reader().to_pc_dataset(per_asset_sampling_rates=[2.0, 0.0, 0.0])
+        self.assertEqual([dis_video['os'] for dis_video in pc_dataset.dis_videos],
+                         [{}, {('Alice', 2): 1}, {('Alice', 2): 1}])
+
+    def test_dataset_to_pc_dataset_per_asset_mean_scores_partial(self):
+        pc_dataset = self._get_partial_dataset_reader().to_pc_dataset(per_asset_mean_scores=[3.0, 2.0, 1.0])
+        self.assertEqual([dis_video['os'] for dis_video in pc_dataset.dis_videos],
+                         [{('Alice', 0): 1, ('Alice', 1): 1}, {('Alice', 1): 1, ('Bob', 1): 1}, {}])
 
 
 if __name__ == '__main__':
