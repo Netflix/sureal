@@ -1,12 +1,15 @@
 __copyright__ = "Copyright 2016-2018, Netflix, Inc."
 __license__ = "Apache, Version 2.0"
 
+import os
+import tempfile
 import unittest
 import warnings
 
 import numpy as np
 
 from sureal.config import SurealConfig
+from sureal.dataset_loader import load_dataset
 from sureal.tools.misc import import_python_file, indices
 from sureal.dataset_reader import RawDatasetReader, SyntheticRawDatasetReader, \
     MissingDataRawDatasetReader, SelectSubjectRawDatasetReader, \
@@ -363,6 +366,42 @@ class MissingDatasetReaderTest(unittest.TestCase):
         new_scores = [dis_video['os'] for dis_video in dataset.dis_videos]
 
         self.assertNotEqual(old_scores, new_scores)
+
+
+class WriteOutDatasetTest(unittest.TestCase):
+
+    def setUp(self):
+        tempdir = tempfile.TemporaryDirectory()
+        self.addCleanup(tempdir.cleanup)
+        self.filepath = os.path.join(tempdir.name, 'dataset.py')
+
+    def _write_and_read(self, dataset):
+        RawDatasetReader.write_out_dataset(dataset, self.filepath)
+        return load_dataset(self.filepath)
+
+    def test_missing_scores(self):
+        dataset = import_python_file(SurealConfig.test_resource_path('NFLX_dataset_public_raw.py'))
+        dataset_reader = MissingDataRawDatasetReader(
+            dataset, input_dict={'missing_probability': 0.1, 'seed': 0})
+        expected = dataset_reader.opinion_score_3darray
+        self.assertTrue(np.isnan(expected).any())
+
+        written = self._write_and_read(dataset_reader.to_dataset())
+        np.testing.assert_array_equal(RawDatasetReader(written).opinion_score_3darray, expected)
+
+        # a dataset read from a written file can be written again
+        written = self._write_and_read(RawDatasetReader(written).to_dataset())
+        np.testing.assert_array_equal(RawDatasetReader(written).opinion_score_3darray, expected)
+
+    def test_repetitions(self):
+        dataset = import_python_file(
+            SurealConfig.test_resource_path('test_dataset_os_as_list_with_repetitions.py'))
+        dataset_reader = CorruptSubjectRawDatasetReader(dataset, input_dict={'selected_subjects': []})
+        expected = dataset_reader.opinion_score_3darray
+        self.assertGreater(expected.shape[2], 1)
+
+        written = self._write_and_read(dataset_reader.to_dataset())
+        np.testing.assert_array_equal(RawDatasetReader(written).opinion_score_3darray, expected)
 
 
 class SelectedSubjectDatasetReaderTest(unittest.TestCase):

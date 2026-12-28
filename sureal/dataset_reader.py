@@ -1,6 +1,7 @@
 import pprint
 import copy
 import random
+import types
 
 import numpy as np
 
@@ -91,11 +92,13 @@ class DatasetReader(object):
         assert (hasattr(dataset, 'dis_videos'))
         # write out
         with open(output_dataset_filepath, 'wt') as output_file:
-            # Add numpy import for nan values
-            output_file.write('import numpy as np\n\n')
+            # the repr of a numpy scalar starts with np, and the repr of a missing score is nan
+            output_file.write('import numpy as np\n')
+            output_file.write('from numpy import nan\n\n')
             for key in dataset.__dict__.keys():
                 if key != 'ref_videos' and key != 'dis_videos' \
-                        and key != 'subjects' and not key.startswith('__'):
+                        and key != 'subjects' and key != 'nan' and not key.startswith('__') \
+                        and not isinstance(dataset.__dict__[key], types.ModuleType):
                     output_file.write('{} = '.format(key) + repr(
                         dataset.__dict__[key]) + '\n')
             output_file.write('\n')
@@ -647,7 +650,8 @@ class MockedRawDatasetReader(RawDatasetReader):
         num_videos, num_subjects, max_repetitions = score_mtx.shape
         assert num_videos == len(newone.dis_videos)
         for scores, dis_video in zip(score_mtx, newone.dis_videos):
-            dis_video['os'] = list(scores)
+            # one score per subject, or a list of scores if there are repetitions
+            dis_video['os'] = scores[:, 0].tolist() if max_repetitions == 1 else scores.tolist()
 
         return newone
 
