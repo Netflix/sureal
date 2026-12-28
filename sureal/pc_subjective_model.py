@@ -282,7 +282,8 @@ class ThurstoneMlePairedCompSubjectiveModel(PairedCompSubjectiveModel):
     TYPE = 'THURSTONE_MLE'
     # VERSION = '1.0'
     # VERSION = '1.1'  # fix sign nllf sign issue
-    VERSION = '1.2'  # add confidence interval
+    # VERSION = '1.2'  # add confidence interval
+    VERSION = '1.3'  # fix confidence interval
 
     @classmethod
     def _run_modeling(cls, dataset_reader, **kwargs):
@@ -317,9 +318,6 @@ class ThurstoneMlePairedCompSubjectiveModel(PairedCompSubjectiveModel):
     @classmethod
     def resolve_model(cls, alpha, **more):
 
-        use_simplified_lbda = more['use_simplified_lbda'] if 'use_simplified_lbda' in more else True
-        assert isinstance(use_simplified_lbda, bool)
-
         M, M_ = alpha.shape
         assert M == M_
         nllf_partial = partial(cls.neg_log_likelihood_function, alpha=alpha)
@@ -329,33 +327,16 @@ class ThurstoneMlePairedCompSubjectiveModel(PairedCompSubjectiveModel):
         assert ret.success, "minimization is unsuccessful."
         v = ret.x
 
-        if use_simplified_lbda:
-            vi_m_vj = np.tile(v, (M, 1)).T - np.tile(v, (M, 1))
-            phi_vi_m_vj = norm.cdf(vi_m_vj)
-            f_vi_m_vj = norm.pdf(vi_m_vj)
-            lbda_ii = np.sum(
-                (alpha + alpha.T) * (-vi_m_vj * phi_vi_m_vj * f_vi_m_vj - f_vi_m_vj ** 2) / phi_vi_m_vj ** 2
-                , axis=1)  # summing over axis=1 marginalizes j
-            lbda_ij = -(
-                (alpha + alpha.T) * (-vi_m_vj * phi_vi_m_vj * f_vi_m_vj - f_vi_m_vj ** 2) / phi_vi_m_vj ** 2
-            )
-        else:
-            vi_m_vj = np.tile(v, (M, 1)).T - np.tile(v, (M, 1))
-            phi_vi_m_vj = norm.cdf(vi_m_vj)
-            f_vi_m_vj   = norm.pdf(vi_m_vj)
-            d_vi_m_vj   = - vi_m_vj * norm.pdf(vi_m_vj)
-            phi_vj_m_vi = - phi_vi_m_vj
-            f_vj_m_vi   =   f_vi_m_vj
-            d_vj_m_vi   = - d_vi_m_vj
-            lbda_ii = np.sum(
-                alpha   * (phi_vi_m_vj * d_vi_m_vj - f_vi_m_vj ** 2) / phi_vi_m_vj ** 2 +
-                alpha.T * (phi_vj_m_vi * d_vj_m_vi - f_vj_m_vi ** 2) / phi_vj_m_vi ** 2
-            , axis=1)  # summing over axis=1 marginalizes j
-
-            lbda_ij = -(
-                alpha   * (phi_vi_m_vj * d_vi_m_vj - f_vi_m_vj ** 2) / phi_vi_m_vj ** 2 +
-                alpha.T * (phi_vj_m_vi * d_vj_m_vi - f_vj_m_vi ** 2) / phi_vj_m_vi ** 2
-            )
+        # let g(x) = d^2/dx^2 log(phi(x)) = (phi(x) * d(x) - f(x)^2) / phi(x)^2, where
+        # phi, f and d are the Gaussian cdf, its derivative and its second derivative.
+        # lambda_ii = sum_j alpha_ij * g(v_i - v_j) + alpha_ji * g(v_j - v_i)
+        # lambda_ij = -(alpha_ij * g(v_i - v_j) + alpha_ji * g(v_j - v_i)), i != j
+        # note that g(v_j - v_i) != g(v_i - v_j) in general, since phi(-x) = 1 - phi(x)
+        vi_m_vj = np.tile(v, (M, 1)).T - np.tile(v, (M, 1))
+        f_over_phi = np.exp(norm.logpdf(vi_m_vj) - norm.logcdf(vi_m_vj))  # in log domain, as phi may underflow
+        alpha_g = alpha * (-vi_m_vj * f_over_phi - f_over_phi ** 2)
+        lbda_ii = np.sum(alpha_g + alpha_g.T, axis=1)  # summing over axis=1 marginalizes j
+        lbda_ij = -(alpha_g + alpha_g.T)
 
         lbda = lbda_ij + np.diag(lbda_ii)
         cova = np.linalg.pinv(
