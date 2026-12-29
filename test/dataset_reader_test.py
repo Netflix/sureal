@@ -546,6 +546,16 @@ class SelectDisVideoDatasetReaderTest(unittest.TestCase):
         with self.assertRaises(NotImplementedError):
             self.dataset_reader.to_dataset()
 
+    def test_select_by_position(self):
+        # the asset ids of this dataset start from 1 and have gaps
+        dataset = import_python_file(SurealConfig.test_resource_path('NFLX_dataset_public_raw_PARTIAL.py'))
+        selected_dis_videos = [50, 0, 7, 0]
+        dataset_reader = SelectDisVideoRawDatasetReader(
+            dataset, input_dict={'selected_dis_videos': selected_dis_videos})
+        np.testing.assert_array_equal(
+            dataset_reader.opinion_score_3darray,
+            RawDatasetReader(dataset).opinion_score_3darray[selected_dis_videos])
+
 
 class CorruptSubjectDatasetReaderTestWithCorruptionProb(unittest.TestCase):
 
