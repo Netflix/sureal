@@ -801,6 +801,30 @@ class SubjectiveModelTest(MyTestCase):
         self.assertAlmostEqual(result['aic'], 2.564237553608321, places=6)
         self.assertAlmostEqual(result['bic'], 2.9971255836458983, places=6)
 
+    def test_subject_rejection_with_one_repeated_vote(self):
+        dataset = import_python_file(SurealConfig.test_resource_path('NFLX_dataset_public_raw_last4outliers.py'))
+        with warnings.catch_warnings():
+            warnings.simplefilter('ignore')
+            expected = SubjrejMosModel(RawDatasetReader(dataset)).run_modeling()['observer_rejected']
+            scores = dataset.dis_videos[0]['os']
+            scores[0] = [scores[0], scores[0]]
+            result = SubjrejMosModel(RawDatasetReader(dataset)).run_modeling()['observer_rejected']
+        self.assertEqual(sum(expected), 3)
+        self.assertEqual(result, expected)
+
+    def test_subject_rejection_with_partial_sampling(self):
+        dataset = import_python_file(SurealConfig.test_resource_path('NFLX_dataset_public_raw_last4outliers.py'))
+        with warnings.catch_warnings():
+            warnings.simplefilter('ignore')
+            expected = SubjrejMosModel(RawDatasetReader(dataset)).run_modeling()
+            # two groups of subjects who rate different videos are screened as in two separate tests
+            dataset.dis_videos = [
+                dict(video, os={(group, subject): score for subject, score in enumerate(video['os'])})
+                for group in range(2) for video in dataset.dis_videos]
+            result = SubjrejMosModel(RawDatasetReader(dataset)).run_modeling()
+        self.assertEqual(result['observer_rejected'], expected['observer_rejected'] * 2)
+        np.testing.assert_allclose(result['observer_rejected_1st_stats'], expected['observer_rejected_1st_stats'] * 2)
+
     def test_correlation_rejection_with_undefined_observers(self):
         dataset = import_python_file(self.dataset_filepath)
         for index, video in enumerate(dataset.dis_videos):
