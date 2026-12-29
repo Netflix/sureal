@@ -826,6 +826,21 @@ class SubjectiveModelTest(MyTestCase):
                 self.assertFalse(any(result['observer_rejected']))
                 np.testing.assert_allclose(result['quality_scores'], 3)
 
+    def test_subject_rejection_with_equal_votes(self):
+        nan = float('nan')
+        for votes in [
+            [5] * 30,  # all subjects give the same score
+            [5] + [nan] * 29,  # there is only one vote
+            [nan] * 30,  # there are no votes
+        ]:
+            dataset = import_python_file(SurealConfig.test_resource_path('NFLX_dataset_public_raw_last4outliers.py'))
+            for num_added_videos in range(6):
+                with self.subTest(votes=votes, num_added_videos=num_added_videos), warnings.catch_warnings():
+                    warnings.simplefilter('ignore')
+                    result = SubjrejMosModel(RawDatasetReader(dataset)).run_modeling()
+                    self.assertEqual(list(np.flatnonzero(result['observer_rejected'])), [26, 28, 29])
+                dataset.dis_videos.append(dict(dataset.dis_videos[0], asset_id=len(dataset.dis_videos), os=votes))
+
     def test_subjrejmos_pearson_subjective_model_corruptdata_subjreject(self):
         dataset = import_python_file(self.dataset_filepath)
         np.random.seed(0)
