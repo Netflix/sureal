@@ -829,6 +829,10 @@ class SelectSubjectRawDatasetReader(MockedRawDatasetReader):
 
 
 class SelectDisVideoRawDatasetReader(MockedRawDatasetReader):
+    """
+    Dataset reader that only outputs selected dis_videos. They are selected by
+    their position in dis_videos, not by asset_id, and may be repeated.
+    """
 
     def _assert_input_dict(self):
         assert 'selected_dis_videos' in self.input_dict
@@ -842,10 +846,7 @@ class SelectDisVideoRawDatasetReader(MockedRawDatasetReader):
     @property
     @override(DatasetReader)
     def dis_videos(self):
-        d_assetid_disvideo = dict()  # build dict: asset_id -> dis_video
-        for dv in self.dataset.dis_videos:
-            d_assetid_disvideo[dv['asset_id']] = dv
-        return [d_assetid_disvideo[asset_id] for asset_id in self.input_dict['selected_dis_videos']]
+        return [self.dataset.dis_videos[i] for i in self.input_dict['selected_dis_videos']]
 
     def to_dataset(self):
         raise NotImplementedError
