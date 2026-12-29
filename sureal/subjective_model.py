@@ -247,12 +247,16 @@ class SubjectiveModel(TypeVersionEnabled):
                                     ps[np.mod(idx_s, S)] += 1
                                 if s <= mu - np.sqrt(20) * sigma:
                                     qs[np.mod(idx_s, S)] += 1
+
+                # number of scores from each subject, not counting missing votes
+                num_scores = np.sum(~np.isnan(s_esr), axis=(0, 2))
+
                 rejections = []
                 acceptions = []
                 reject_1st_stats = []
                 reject_2nd_stats = []
                 for idx_s, subject in zip(list(range(S)), list(range(S))):
-                    reject_1st_stat = (ps[idx_s] + qs[idx_s]) / (E * R)
+                    reject_1st_stat = (ps[idx_s] + qs[idx_s]) / max(num_scores[idx_s], 1)
                     reject_2nd_stat = np.abs((ps[idx_s] - qs[idx_s]) / (ps[idx_s] + qs[idx_s]))
                     reject_1st_stats.append(reject_1st_stat)
                     reject_2nd_stats.append(reject_2nd_stat)
