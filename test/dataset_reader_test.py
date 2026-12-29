@@ -149,6 +149,19 @@ class RawDatasetReaderCombinedOverlapTest(unittest.TestCase):
         self.assertEqual(os_3darray12[0][0][1], 4)
         self.assertEqual(os_3darray21[0][0][1], 4)
 
+    def test_combine_overlap_does_not_modify_input_dataset(self):
+
+        # Tom has repetitions [3, 2] in dataset2 and a single score in dataset1
+        os_3darray2 = self.dataset_reader2.opinion_score_3darray
+
+        combined_overlap_dataset21 = self.dataset_reader2.to_combined_overlap_dataset(self.dataset_reader1)
+        combined_overlap_dataset21_again = self.dataset_reader2.to_combined_overlap_dataset(self.dataset_reader1)
+
+        self.assertEqual(self.dataset_reader2.dis_videos[0]['os']['Tom'], [3, 2])
+        np.testing.assert_array_equal(self.dataset_reader2.opinion_score_3darray, os_3darray2)
+        self.assertEqual(combined_overlap_dataset21.dis_videos[0]['os']['Tom'], [3, 2, 3])
+        self.assertEqual(combined_overlap_dataset21_again.dis_videos[0]['os']['Tom'], [3, 2, 3])
+
     def test_combine_overlap_dict_and_list_with_repetitions(self):
 
         combined_overlap_dataset13 = self.dataset_reader1.to_combined_overlap_dataset(self.dataset_reader3)
