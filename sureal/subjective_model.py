@@ -229,6 +229,10 @@ class SubjectiveModel(TypeVersionEnabled):
 
                 for s_e in SubjectiveModel._stack_repetitions_along_axis(s_esr, axis=1):
                     s_e_notnan = s_e[~np.isnan(s_e)]
+                    if len(s_e_notnan) == 0 or np.isclose(np.ptp(s_e_notnan), 0):
+                        # all scores are the same, so there are no outliers (with sigma = 0
+                        # each score would count for both ps and qs)
+                        continue
                     mu = np.mean(s_e_notnan)
                     sigma = np.std(s_e_notnan)
                     kurt = stats.kurtosis(s_e_notnan, fisher=False)
