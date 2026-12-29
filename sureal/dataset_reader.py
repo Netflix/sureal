@@ -582,7 +582,7 @@ class RawDatasetReader(DatasetReader):
                             if not isinstance(vid1['os'][key], list):
                                 new_os = [vid1['os'][key]]
                             else:
-                                new_os = vid1['os'][key]
+                                new_os = list(vid1['os'][key])  # copy, so that vid1 is not modified below
 
                             if isinstance(vid2['os'][key], list):
                                 new_dis_video['os'][key] = new_os + vid2['os'][key]
