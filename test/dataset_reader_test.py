@@ -1094,6 +1094,25 @@ class RawDatasetReaderPCTest(unittest.TestCase):
         self.assertEqual([dis_video['os'] for dis_video in pc_dataset.dis_videos],
                          [{('Alice', 0): 1, ('Alice', 1): 1}, {('Alice', 1): 1, ('Bob', 1): 1}, {}])
 
+    def test_dataset_to_pc_dataset_missing_votes(self):
+        # a nan or None vote is treated like a vote that is left out: subject 0 did not score the second video
+        for scores in ([[5, 4], [np.nan, 3]],
+                       [[5, 4], [None, 3]],
+                       [{'0': 5, '1': 4}, {'0': np.nan, '1': 3}],
+                       [{'0': 5, '1': 4}, {'1': 3}]):
+            dataset = empty_object()
+            dataset.dataset_name = 'missing_votes'
+            dataset.ref_videos = [{'content_id': 0, 'path': 'ref.yuv'}]
+            dataset.dis_videos = [
+                {'content_id': 0, 'asset_id': 0, 'path': 'dis0.yuv', 'os': scores[0]},
+                {'content_id': 0, 'asset_id': 1, 'path': 'dis1.yuv', 'os': scores[1]},
+            ]
+            for tiebreak_method in ['even_split', 'coin_toss']:
+                with self.subTest(scores=scores, tiebreak_method=tiebreak_method):
+                    pc_dataset = RawDatasetReader(dataset).to_pc_dataset(tiebreak_method=tiebreak_method)
+                    self.assertEqual([dis_video['os'] for dis_video in pc_dataset.dis_videos],
+                                     [{('1', 1): 1}, {}])
+
 
 if __name__ == '__main__':
     unittest.main()

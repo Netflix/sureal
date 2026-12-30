@@ -419,6 +419,8 @@ class RawDatasetReader(DatasetReader):
         d_subj_assetid = dict()
         for dis_video in dis_videos:
             for subj in dis_video['os']:
+                if np.all(np.isnan(np.asarray(dis_video['os'][subj], dtype=float))):  # missing vote
+                    continue
                 if subj not in d_subj_assetid:
                     d_subj_assetid[subj] = dict()
                 assert dis_video['asset_id'] not in d_subj_assetid[subj] # assuming no repetition for single subject and a dis_video
