@@ -166,6 +166,18 @@ class SubjectiveModelTest(MyTestCase):
         self.assertAlmostEqual(dis_video['groundtruth'], 4.884615384615385, places=4)
         self.assertAlmostEqual(dis_video['groundtruth_std'], 0.08461538461538462, places=4)
 
+    def test_normalize_final_with_unrated_video(self):
+        dataset = import_python_file(self.dataset_filepath)
+        dataset.dis_videos = dataset.dis_videos[:3]
+        for video, votes in zip(dataset.dis_videos, ([1, 3], [np.nan, np.nan], [3, 5])):
+            video['os'] = votes
+
+        model = MosModel(RawDatasetReader(dataset))
+        with warnings.catch_warnings():
+            warnings.simplefilter('ignore', RuntimeWarning)
+            result = model.run_modeling(normalize_final=True)
+        np.testing.assert_allclose(result['quality_scores'], [-1, np.nan, 1])
+
     def test_mos_subjective_model_normalize_final(self):
         dataset = import_python_file(self.dataset_filepath)
         dataset_reader = RawDatasetReader(dataset)
