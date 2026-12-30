@@ -329,8 +329,8 @@ class SubjectiveModel(TypeVersionEnabled):
             pass
         else:
             quality_scores = np.array(result['quality_scores'])
-            quality_scores = (quality_scores - np.mean(quality_scores)) / \
-                             np.std(quality_scores)
+            quality_scores = (quality_scores - np.nanmean(quality_scores)) / \
+                             np.nanstd(quality_scores)
             result['quality_scores'] = list(quality_scores)
 
         if transform_final is None:
