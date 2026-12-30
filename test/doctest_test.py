@@ -7,9 +7,10 @@ Run embedded doctests
 
 import doctest
 
-from sureal.tools import misc
+from sureal.tools import misc, stats
 
 
 def load_tests(loader, tests, ignore):
     tests.addTests(doctest.DocTestSuite(misc))
+    tests.addTests(doctest.DocTestSuite(stats))
     return tests

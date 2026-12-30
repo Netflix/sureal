@@ -99,6 +99,10 @@ def convolution_of_two_uniforms(x, loc1, s1, loc2, s2):
     0.0
     >>> convolution_of_two_uniforms(2, 0, 1, 0, 2)
     0.0
+    >>> convolution_of_two_uniforms(3, 1, 1, 3, 2)
+    0.25
+    >>> convolution_of_two_uniforms(5, 1, 1, 3, 2)
+    0.25
     """
     z = x - loc1 - loc2
     d = abs(s1 - s2)
@@ -108,13 +112,13 @@ def convolution_of_two_uniforms(x, loc1, s1, loc2, s2):
     if - s/2. <= z < - d/2.:
         x0, y0 = - s / 2., 0
         x1, y1 = -d / 2., h
-        return (y1 - y0) / (x1 - x0) * (x - x0) + y0
+        return (y1 - y0) / (x1 - x0) * (z - x0) + y0
     elif -d/2. <= z < d/2.:
         return h
     elif d/2. <= z < s/2.:
         x0, y0 = s / 2., 0
         x1, y1 = d / 2., h
-        return (y1 - y0) / (x1 - x0) * (x - x0) + y0
+        return (y1 - y0) / (x1 - x0) * (z - x0) + y0
     else:
         return 0.
 
