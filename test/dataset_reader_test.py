@@ -11,7 +11,7 @@ import numpy as np
 from sureal.config import SurealConfig
 from sureal.tools.misc import empty_object, import_python_file, indices
 from sureal.dataset_loader import load_dataset
-from sureal.dataset_reader import RawDatasetReader, SyntheticRawDatasetReader, \
+from sureal.dataset_reader import RawDatasetReader, SyntheticRawDatasetReader, SyntheticLogisticRawDatasetReader, \
     MissingDataRawDatasetReader, SelectSubjectRawDatasetReader, \
     CorruptSubjectRawDatasetReader, CorruptDataRawDatasetReader, PairedCompDatasetReader, SelectDisVideoRawDatasetReader
 
@@ -339,6 +339,16 @@ class SyntheticDatasetReaderTest(unittest.TestCase):
         new_scores = [dis_video['os'] for dis_video in dataset.dis_videos]
 
         self.assertNotEqual(old_scores, new_scores)
+
+    def test_seed(self):
+        for reader_class in [SyntheticRawDatasetReader, SyntheticLogisticRawDatasetReader]:
+            with self.subTest(reader_class=reader_class.__name__):
+                def read(seed):
+                    input_dict = dict(self.dataset_reader.input_dict, seed=seed)
+                    return reader_class(self.dataset_reader.dataset, input_dict=input_dict).opinion_score_3darray
+
+                np.testing.assert_array_equal(read(1), read(1))
+                self.assertFalse(np.array_equal(read(1), read(2)))
 
 
 class MissingDatasetReaderTest(unittest.TestCase):
