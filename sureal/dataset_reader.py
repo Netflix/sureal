@@ -749,6 +749,9 @@ class SyntheticLogisticRawDatasetReader(SyntheticRawDatasetReader):
         use logistic instead of
         """
 
+        if 'seed' in self.input_dict:
+            np.random.seed(self.input_dict['seed'])
+
         S = self.num_observers
         E = self.num_dis_videos
 
